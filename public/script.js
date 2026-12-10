@@ -91,3 +91,20 @@ budgetForm.addEventListener("submit", (event) => {
     alert("Budget saving will be implemented later.");
 
 });
+// ================= SIDEBAR NAVIGATION =================
+
+const navLinks = document.querySelectorAll(".nav-link");
+
+navLinks.forEach(link => {
+
+    link.addEventListener("click", () => {
+
+        navLinks.forEach(item => {
+            item.classList.remove("active");
+        });
+
+        link.classList.add("active");
+
+    });
+
+});
