@@ -216,10 +216,5 @@ This project was developed to gain practical experience in:
 ## Author
 
 **Saptarshi Saha**
-
-B.Tech Computer Science and Engineering (AI & ML)
-
-GitHub: https://github.com/saptarshisaha07
-
 Built as a personal learning project with AI-assisted
 development.
