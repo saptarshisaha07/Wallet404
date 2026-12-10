@@ -6,7 +6,7 @@ designed to help users track income, manage expenses, visualize
 spending patterns, and monitor monthly budgets through a
 responsive dashboard.
 
-![Dashboard](screenshots/dashboard.png)
+![Dashboard](screenshots/Dashboard.png)
 
 ## Features
 
