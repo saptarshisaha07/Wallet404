@@ -2,6 +2,8 @@
 const express = require("express");
 const path = require("path");
 
+const db = require("./database");
+
 const app = express();
 const PORT = 3000;
 
@@ -18,15 +20,8 @@ app.use(express.static(
 
 
 // ========================================
-// 2. TEMPORARY DATA STORAGE
+// 2. CONFIGURATION
 // ========================================
-
-let transactions = [];
-let nextId = 1;
-
-let budget = {
-    amount: 0
-};
 
 const validCategories = [
     "Food",
@@ -42,8 +37,32 @@ const validCategories = [
 
 
 // ========================================
-// 3. VALIDATION FUNCTIONS
+// 3. HELPER FUNCTIONS
 // ========================================
+
+function toPaise(amount) {
+    return Math.round(amount * 100);
+}
+
+
+function toRupees(amountPaise) {
+    return amountPaise / 100;
+}
+
+
+function formatTransaction(row) {
+
+    return {
+        id: row.id,
+        description: row.description,
+        amount: toRupees(row.amount_paise),
+        type: row.type,
+        category: row.category,
+        date: row.date
+    };
+
+}
+
 
 function isValidDate(date) {
 
@@ -60,6 +79,21 @@ function isValidDate(date) {
         !Number.isNaN(parsed.getTime()) &&
         parsed.toISOString().slice(0, 10) === date
     );
+
+}
+
+
+function isValidAmount(amount, minimum = 0.01) {
+
+    return (
+        typeof amount === "number" &&
+        Number.isFinite(amount) &&
+        amount >= minimum &&
+        amount <= 1000000000 &&
+        Math.abs(amount * 100 -
+            Math.round(amount * 100)) <= 0.00001
+    );
+
 }
 
 
@@ -82,8 +116,6 @@ function validateTransaction(data) {
     } = data;
 
 
-    // Validate description
-
     if (
         typeof description !== "string" ||
         description.trim().length === 0 ||
@@ -93,35 +125,20 @@ function validateTransaction(data) {
     }
 
 
-    // Validate amount
-
-    if (
-        typeof amount !== "number" ||
-        !Number.isFinite(amount) ||
-        amount <= 0 ||
-        amount > 1000000000 ||
-        Math.abs(amount * 100 -
-            Math.round(amount * 100)) > 0.00001
-    ) {
+    if (!isValidAmount(amount)) {
         return "Enter a valid positive amount with up to 2 decimal places.";
     }
 
-
-    // Validate transaction type
 
     if (type !== "income" && type !== "expense") {
         return "Transaction type must be income or expense.";
     }
 
 
-    // Validate category
-
     if (!validCategories.includes(category)) {
         return "Invalid transaction category.";
     }
 
-
-    // Validate date
 
     if (!isValidDate(date)) {
         return "A valid date is required.";
@@ -129,6 +146,7 @@ function validateTransaction(data) {
 
 
     return null;
+
 }
 
 
@@ -152,6 +170,17 @@ app.get("/api/health", (req, res) => {
 
 app.get("/api/transactions", (req, res) => {
 
+    const rows = db.prepare(`
+
+        SELECT * FROM transactions
+
+        ORDER BY date DESC, id DESC
+
+    `).all();
+
+
+    const transactions = rows.map(formatTransaction);
+
     res.json(transactions);
 
 });
@@ -165,11 +194,25 @@ app.get("/api/transactions/:id", (req, res) => {
 
     const id = Number(req.params.id);
 
-    const transaction = transactions.find(
-        item => item.id === id
-    );
+    if (!Number.isSafeInteger(id) || id <= 0) {
 
-    if (!transaction) {
+        return res.status(400).json({
+            error: "Invalid transaction ID."
+        });
+
+    }
+
+
+    const row = db.prepare(`
+
+        SELECT * FROM transactions
+
+        WHERE id = ?
+
+    `).get(id);
+
+
+    if (!row) {
 
         return res.status(404).json({
             error: "Transaction not found."
@@ -177,7 +220,8 @@ app.get("/api/transactions/:id", (req, res) => {
 
     }
 
-    res.json(transaction);
+
+    res.json(formatTransaction(row));
 
 });
 
@@ -198,25 +242,49 @@ app.post("/api/transactions", (req, res) => {
 
     }
 
-    const newTransaction = {
 
-        id: nextId++,
+    const {
+        description,
+        amount,
+        type,
+        category,
+        date
+    } = req.body;
 
-        description: req.body.description.trim(),
 
-        amount: req.body.amount,
+    const result = db.prepare(`
 
-        type: req.body.type,
+        INSERT INTO transactions (
+            description,
+            amount_paise,
+            type,
+            category,
+            date
+        )
 
-        category: req.body.category,
+        VALUES (?, ?, ?, ?, ?)
 
-        date: req.body.date
+    `).run(
+        description.trim(),
+        toPaise(amount),
+        type,
+        category,
+        date
+    );
 
-    };
 
-    transactions.push(newTransaction);
+    const newTransaction = db.prepare(`
 
-    res.status(201).json(newTransaction);
+        SELECT * FROM transactions
+
+        WHERE id = ?
+
+    `).get(result.lastInsertRowid);
+
+
+    res.status(201).json(
+        formatTransaction(newTransaction)
+    );
 
 });
 
@@ -229,17 +297,14 @@ app.put("/api/transactions/:id", (req, res) => {
 
     const id = Number(req.params.id);
 
-    const index = transactions.findIndex(
-        item => item.id === id
-    );
+    if (!Number.isSafeInteger(id) || id <= 0) {
 
-    if (index === -1) {
-
-        return res.status(404).json({
-            error: "Transaction not found."
+        return res.status(400).json({
+            error: "Invalid transaction ID."
         });
 
     }
+
 
     const error = validateTransaction(req.body);
 
@@ -251,25 +316,60 @@ app.put("/api/transactions/:id", (req, res) => {
 
     }
 
-    const updatedTransaction = {
 
-        id: id,
+    const {
+        description,
+        amount,
+        type,
+        category,
+        date
+    } = req.body;
 
-        description: req.body.description.trim(),
 
-        amount: req.body.amount,
+    const result = db.prepare(`
 
-        type: req.body.type,
+        UPDATE transactions
 
-        category: req.body.category,
+        SET
+            description = ?,
+            amount_paise = ?,
+            type = ?,
+            category = ?,
+            date = ?
 
-        date: req.body.date
+        WHERE id = ?
 
-    };
+    `).run(
+        description.trim(),
+        toPaise(amount),
+        type,
+        category,
+        date,
+        id
+    );
 
-    transactions[index] = updatedTransaction;
 
-    res.json(updatedTransaction);
+    if (result.changes === 0) {
+
+        return res.status(404).json({
+            error: "Transaction not found."
+        });
+
+    }
+
+
+    const updatedTransaction = db.prepare(`
+
+        SELECT * FROM transactions
+
+        WHERE id = ?
+
+    `).get(id);
+
+
+    res.json(
+        formatTransaction(updatedTransaction)
+    );
 
 });
 
@@ -282,11 +382,25 @@ app.delete("/api/transactions/:id", (req, res) => {
 
     const id = Number(req.params.id);
 
-    const index = transactions.findIndex(
-        item => item.id === id
-    );
+    if (!Number.isSafeInteger(id) || id <= 0) {
 
-    if (index === -1) {
+        return res.status(400).json({
+            error: "Invalid transaction ID."
+        });
+
+    }
+
+
+    const result = db.prepare(`
+
+        DELETE FROM transactions
+
+        WHERE id = ?
+
+    `).run(id);
+
+
+    if (result.changes === 0) {
 
         return res.status(404).json({
             error: "Transaction not found."
@@ -294,7 +408,6 @@ app.delete("/api/transactions/:id", (req, res) => {
 
     }
 
-    transactions.splice(index, 1);
 
     res.json({
         message: "Transaction deleted successfully."
@@ -309,7 +422,18 @@ app.delete("/api/transactions/:id", (req, res) => {
 
 app.get("/api/budget", (req, res) => {
 
-    res.json(budget);
+    const row = db.prepare(`
+
+        SELECT amount_paise FROM budget
+
+        WHERE id = 1
+
+    `).get();
+
+
+    res.json({
+        amount: toRupees(row.amount_paise)
+    });
 
 });
 
@@ -322,14 +446,7 @@ app.put("/api/budget", (req, res) => {
 
     const amount = req.body?.amount;
 
-    if (
-        typeof amount !== "number" ||
-        !Number.isFinite(amount) ||
-        amount < 1 ||
-        amount > 1000000000 ||
-        Math.abs(amount * 100 -
-            Math.round(amount * 100)) > 0.00001
-    ) {
+    if (!isValidAmount(amount, 1)) {
 
         return res.status(400).json({
             error: "Enter a valid budget of at least ₹1."
@@ -337,9 +454,21 @@ app.put("/api/budget", (req, res) => {
 
     }
 
-    budget.amount = amount;
 
-    res.json(budget);
+    db.prepare(`
+
+        UPDATE budget
+
+        SET amount_paise = ?
+
+        WHERE id = 1
+
+    `).run(toPaise(amount));
+
+
+    res.json({
+        amount: toRupees(toPaise(amount))
+    });
 
 });
 
@@ -358,7 +487,7 @@ app.use("/api", (req, res) => {
 
 
 // ========================================
-// 13. ERROR HANDLING MIDDLEWARE
+// 13. ERROR HANDLING
 // ========================================
 
 app.use((err, req, res, next) => {
@@ -384,7 +513,7 @@ app.use((err, req, res, next) => {
 // 14. START SERVER
 // ========================================
 
-app.listen(PORT, () => {
+app.listen(PORT, "127.0.0.1", () => {
 
     console.log(
         `SpendWise running at http://localhost:${PORT}`
