@@ -95,7 +95,7 @@
 
                 <div class="panel" id="analytics">
                     <div class="panel-header">
-                        <h2>Spending Breakdown</h2>
+                        <h2>Spending Breakdown — This Month</h2>
                     </div>
 
                     <div class="chart-container">
@@ -144,9 +144,130 @@
 
             <section class="panel transactions-panel" id="transactions">
 
-                <div class="panel-header">
-                    <h2>Transactions</h2>
-                </div>
+                
+<div class="panel-header">
+
+    <h2>Transactions</h2>
+
+    <div class="transaction-header-actions">
+
+        <button
+            type="button"
+            id="calendarBtn"
+            class="calendar-btn"
+            aria-label="Filter transactions by month"
+            aria-expanded="false"
+            aria-controls="calendarPicker"
+            title="Filter by month"
+        >
+
+            <svg xmlns="http://www.w3.org/2000/svg"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round">
+
+                <rect x="3" y="5"
+                    width="18" height="16" rx="2"/>
+
+                <path d="M16 3v4M8 3v4M3 10h18"/>
+
+            </svg>
+
+            <span id="selectedMonthLabel">
+                All months
+            </span>
+
+        </button>
+
+        <button
+            type="button"
+            id="clearHistoryBtn"
+            class="danger-btn"
+        >
+
+            <svg xmlns="http://www.w3.org/2000/svg"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round">
+
+                <path d="M3 6h18"/>
+
+                <path d="M8 6V4h8v2"/>
+
+                <path d="M19 6l-1 15H6L5 6"/>
+
+                <path d="M10 10v7M14 10v7"/>
+
+            </svg>
+
+            Clear History
+
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- MONTH PICKER -->
+
+<div
+    id="calendarPicker"
+    class="calendar-picker"
+    hidden
+>
+
+    <div class="calendar-header">
+
+        <button
+            type="button"
+            id="previousYearBtn"
+            class="calendar-arrow"
+            aria-label="Previous year"
+        >
+            &#10094;
+        </button>
+
+        <h3 id="calendarYear">2026</h3>
+
+        <button
+            type="button"
+            id="nextYearBtn"
+            class="calendar-arrow"
+            aria-label="Next year"
+        >
+            &#10095;
+        </button>
+
+    </div>
+
+    <div
+        id="calendarMonths"
+        class="calendar-months"
+    ></div>
+
+    <button
+        type="button"
+        id="showAllMonthsBtn"
+        class="secondary-btn all-months-btn"
+    >
+        Show All Months
+    </button>
+
+</div>
+
+<p id="transactionCount" class="transaction-count"></p>
+
 
                 <div class="transaction-filters">
 
@@ -351,8 +472,70 @@
 
     </dialog>
 
+
+<!-- CLEAR HISTORY MODAL -->
+
+<dialog
+    id="clearHistoryModal"
+    class="modal"
+    aria-labelledby="clearHistoryTitle"
+>
+
+    <div class="modal-header">
+
+        <h2 id="clearHistoryTitle">
+            Clear Transaction History?
+        </h2>
+
+    </div>
+
+    <div class="clear-history-warning">
+
+        <p>
+            This will permanently delete all your
+            income and expense transactions.
+        </p>
+
+        <p>
+            Transactions from every month will be
+            deleted, regardless of active filters.
+        </p>
+
+        <p>
+            Your monthly budget will not be affected.
+            This action cannot be undone.
+        </p>
+
+        <p id="clearHistoryCount"></p>
+
+    </div>
+
+    <div class="modal-actions">
+
+        <button
+            type="button"
+            id="cancelClearHistoryBtn"
+            class="secondary-btn"
+        >
+            Cancel
+        </button>
+
+        <button
+            type="button"
+            id="confirmClearHistoryBtn"
+            class="danger-btn solid"
+        >
+            Delete All Transactions
+        </button>
+
+    </div>
+
+</dialog>
+
+
     <!-- JAVASCRIPT -->
 
+    <script src="/vendor/chartjs/chart.umd.min.js"></script>
     <script src="script.js"></script>
 
 </body>

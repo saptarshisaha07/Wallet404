@@ -960,3 +960,283 @@ input[type="date"] {
         scroll-behavior: auto !important;
     }
 }
+/* ========================================
+   FINAL DASHBOARD IMPROVEMENTS
+======================================== */
+
+.chart-container {
+    height: 300px;
+}
+
+#budgetPercentage {
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.progress-fill.warning {
+    background: linear-gradient(
+        90deg,
+        #f59e0b,
+        #fbbf24
+    );
+}
+
+.progress-fill.danger {
+    background: linear-gradient(
+        90deg,
+        #ef4444,
+        #fb7185
+    );
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+@media (max-width: 768px) {
+
+    .chart-container {
+        height: 270px;
+    }
+
+}
+
+/* ========================================
+   TRANSACTION HEADER ACTIONS
+======================================== */
+
+.transaction-header-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.calendar-btn,
+.danger-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    padding: 9px 13px;
+
+    border-radius: 8px;
+
+    font-size: 13px;
+    font-weight: 600;
+
+    background: transparent;
+
+    transition:
+        background 0.2s,
+        border-color 0.2s;
+}
+
+
+/* ========================================
+   CALENDAR BUTTON
+======================================== */
+
+.calendar-btn {
+    color: var(--primary-light);
+    border: 1px solid var(--border);
+}
+
+.calendar-btn:hover,
+.calendar-btn[aria-expanded="true"] {
+    background: rgba(99, 102, 241, 0.15);
+    border-color: var(--primary-light);
+}
+
+
+/* ========================================
+   CLEAR HISTORY BUTTON
+======================================== */
+
+.danger-btn {
+    color: var(--danger);
+    border: 1px solid rgba(251, 113, 133, 0.4);
+}
+
+.danger-btn:hover {
+    background: rgba(251, 113, 133, 0.12);
+    border-color: var(--danger);
+}
+
+.danger-btn.solid {
+    background: #be123c;
+    color: white;
+    border-color: transparent;
+}
+
+.danger-btn.solid:hover {
+    background: #9f1239;
+}
+
+
+/* ========================================
+   CLEAR HISTORY MODAL
+======================================== */
+
+.clear-history-warning {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+
+    color: var(--text-secondary);
+
+    font-size: 14px;
+}
+
+#clearHistoryCount {
+    color: var(--danger);
+    font-weight: 600;
+}
+
+#clearHistoryModal .modal-actions {
+    flex-wrap: wrap;
+}
+
+
+/* ========================================
+   CALENDAR PICKER
+======================================== */
+
+.calendar-picker {
+    width: 100%;
+    max-width: 320px;
+
+    margin-left: auto;
+    margin-bottom: 20px;
+
+    padding: 18px;
+
+    background: var(--bg-primary);
+
+    border: 1px solid var(--border);
+    border-radius: 12px;
+
+    box-shadow: var(--shadow);
+}
+
+.calendar-picker[hidden] {
+    display: none;
+}
+
+.calendar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    margin-bottom: 16px;
+}
+
+.calendar-header h3 {
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.calendar-arrow {
+    width: 32px;
+    height: 32px;
+
+    background: var(--bg-card);
+    color: var(--text-secondary);
+
+    border: 1px solid var(--border);
+    border-radius: 7px;
+
+    transition: 0.2s;
+}
+
+.calendar-arrow:hover {
+    color: var(--text-primary);
+    background: var(--bg-hover);
+}
+
+
+/* ========================================
+   MONTH GRID
+======================================== */
+
+.calendar-months {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.month-btn {
+    padding: 11px 6px;
+
+    color: var(--text-secondary);
+    background: var(--bg-card);
+
+    border: 1px solid transparent;
+    border-radius: 7px;
+
+    font-size: 13px;
+
+    transition: 0.2s;
+}
+
+.month-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.month-btn.current-month {
+    border-color: var(--primary-light);
+}
+
+.month-btn.selected {
+    color: white;
+    background: var(--primary);
+    border-color: var(--primary);
+}
+
+.all-months-btn {
+    width: 100%;
+    margin-top: 16px;
+}
+
+
+/* ========================================
+   TRANSACTION COUNT
+======================================== */
+
+.transaction-count {
+    color: var(--text-secondary);
+    font-size: 12px;
+
+    margin-bottom: 12px;
+}
+
+
+/* ========================================
+   RESPONSIVE DESIGN
+======================================== */
+
+@media (max-width: 768px) {
+
+    .transaction-header-actions {
+        width: 100%;
+    }
+
+    .transaction-header-actions button {
+        flex: 1;
+    }
+
+    .calendar-picker {
+        max-width: 100%;
+    }
+
+    .calendar-btn,
+    .danger-btn {
+        font-size: 12px;
+        padding: 9px 10px;
+    }
+
+}

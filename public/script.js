@@ -4,6 +4,12 @@
 // ========================================
 
 let transactions = [];
+let monthlyBudget = 0;
+let expenseChart = null;
+
+let selectedMonth = "";
+
+let calendarYear = new Date().getFullYear();
 
 
 // ========================================
@@ -37,12 +43,22 @@ const typeFilter =
 const categoryFilter =
     document.getElementById("categoryFilter");
 
+const budgetModal =
+    document.getElementById("budgetModal");
+
+const budgetForm =
+    document.getElementById("budgetForm");
+
+const editBudgetBtn =
+    document.getElementById("editBudgetBtn");
+
+const cancelBudgetBtn =
+    document.getElementById("cancelBudgetBtn");
+
 
 // ========================================
 // 3. HELPER FUNCTIONS
 // ========================================
-
-// Format currency in Indian Rupees
 
 function formatCurrency(amount) {
 
@@ -53,8 +69,6 @@ function formatCurrency(amount) {
 
 }
 
-
-// Return today's date in YYYY-MM-DD format
 
 function getTodayDate() {
 
@@ -75,8 +89,6 @@ function getTodayDate() {
 }
 
 
-// Format transaction date for display
-
 function formatDate(date) {
 
     return new Date(
@@ -86,6 +98,13 @@ function formatDate(date) {
         month: "short",
         year: "numeric"
     });
+
+}
+
+
+function toPaise(amount) {
+
+    return Math.round(amount * 100);
 
 }
 
@@ -114,7 +133,7 @@ async function apiRequest(url, options = {}) {
 
 
 // ========================================
-// 5. FETCH ALL TRANSACTIONS
+// 5. FETCH TRANSACTIONS AND BUDGET
 // ========================================
 
 async function loadTransactions() {
@@ -123,15 +142,43 @@ async function loadTransactions() {
         "/api/transactions"
     );
 
-    renderTransactions();
+    refreshDashboard();
 
-    updateSummary();
+}
+
+
+async function loadBudget() {
+
+    const data = await apiRequest(
+        "/api/budget"
+    );
+
+    monthlyBudget = data.amount;
+
+    updateBudget();
 
 }
 
 
 // ========================================
-// 6. CREATE TABLE CELL
+// 6. REFRESH DASHBOARD
+// ========================================
+
+function refreshDashboard() {
+
+    renderTransactions();
+
+    updateSummary();
+
+    updateChart();
+
+    updateBudget();
+
+}
+
+
+// ========================================
+// 7. CREATE TABLE CELL
 // ========================================
 
 function createCell(text, className = "") {
@@ -152,7 +199,7 @@ function createCell(text, className = "") {
 
 
 // ========================================
-// 7. RENDER TRANSACTIONS
+// 8. RENDER TRANSACTIONS
 // ========================================
 
 function renderTransactions() {
@@ -164,8 +211,6 @@ function renderTransactions() {
 
     const selectedCategory = categoryFilter.value;
 
-
-    // Filter transactions
 
     const filteredTransactions = transactions.filter(
         transaction => {
@@ -189,23 +234,27 @@ function renderTransactions() {
                 selectedCategory === "all" ||
                 transaction.category === selectedCategory;
 
+            const matchesMonth =
+            selectedMonth === "" ||
+            transaction.date.slice(0, 7) === selectedMonth;
 
             return (
-                matchesSearch &&
-                matchesType &&
-                matchesCategory
-            );
+                    matchesSearch &&
+                    matchesType &&
+                    matchesCategory &&
+                    matchesMonth
+                );
 
         }
     );
 
-
-    // Clear the existing table
+    document.getElementById("transactionCount")
+    .textContent =
+        `Showing ${filteredTransactions.length} of ` +
+        `${transactions.length} transactions`;
 
     transactionList.replaceChildren();
 
-
-    // Handle empty transactions
 
     if (filteredTransactions.length === 0) {
 
@@ -230,35 +279,27 @@ function renderTransactions() {
     }
 
 
-    // Create one row for every transaction
-
     filteredTransactions.forEach(transaction => {
 
         const row = document.createElement("tr");
 
 
-        // Description
+        // Description, category and date
 
         row.appendChild(
             createCell(transaction.description)
         );
 
-
-        // Category
-
         row.appendChild(
             createCell(transaction.category)
         );
-
-
-        // Date
 
         row.appendChild(
             createCell(formatDate(transaction.date))
         );
 
 
-        // Transaction type badge
+        // Transaction type
 
         const typeCell = document.createElement("td");
 
@@ -295,16 +336,17 @@ function renderTransactions() {
 
         // Action buttons
 
-        const actionsCell = document.createElement("td");
+        const actionsCell =
+            document.createElement("td");
 
-        const actions = document.createElement("div");
+        const actions =
+            document.createElement("div");
 
         actions.className = "action-buttons";
 
 
-        // Edit button
-
-        const editBtn = document.createElement("button");
+        const editBtn =
+            document.createElement("button");
 
         editBtn.type = "button";
 
@@ -319,9 +361,8 @@ function renderTransactions() {
         });
 
 
-        // Delete button
-
-        const deleteBtn = document.createElement("button");
+        const deleteBtn =
+            document.createElement("button");
 
         deleteBtn.type = "button";
 
@@ -344,9 +385,6 @@ function renderTransactions() {
 
         row.appendChild(actionsCell);
 
-
-        // Add completed row to the table
-
         transactionList.appendChild(row);
 
     });
@@ -355,7 +393,7 @@ function renderTransactions() {
 
 
 // ========================================
-// 8. FINANCIAL SUMMARY
+// 9. FINANCIAL SUMMARY
 // ========================================
 
 function updateSummary() {
@@ -367,9 +405,8 @@ function updateSummary() {
 
     transactions.forEach(transaction => {
 
-        const amountPaise = Math.round(
-            transaction.amount * 100
-        );
+        const amountPaise =
+            toPaise(transaction.amount);
 
         if (transaction.type === "income") {
 
@@ -393,7 +430,6 @@ function updateSummary() {
             incomePaise / 100
         );
 
-
     document.getElementById("totalExpenses")
         .textContent = formatCurrency(
             expensePaise / 100
@@ -403,12 +439,8 @@ function updateSummary() {
     const balanceElement =
         document.getElementById("totalBalance");
 
-
     balanceElement.textContent =
         formatCurrency(balancePaise / 100);
-
-
-    // Show negative balance in red
 
     balanceElement.style.color =
         balancePaise < 0
@@ -419,7 +451,386 @@ function updateSummary() {
 
 
 // ========================================
-// 9. OPEN ADD TRANSACTION MODAL
+// 10. GET CURRENT MONTH'S EXPENSES
+// ========================================
+
+function getMonthlyExpenses() {
+
+    const currentMonth =
+        getTodayDate().slice(0, 7);
+
+
+    return transactions.filter(transaction => {
+
+        return (
+            transaction.type === "expense" &&
+            transaction.date.slice(0, 7) === currentMonth
+        );
+
+    });
+
+}
+
+
+// ========================================
+// 11. SPENDING ANALYTICS
+// ========================================
+
+const categoryColors = {
+
+    Food: "#818cf8",
+
+    Transport: "#38bdf8",
+
+    Shopping: "#f472b6",
+
+    Education: "#34d399",
+
+    Entertainment: "#a78bfa",
+
+    Bills: "#fbbf24",
+
+    Allowance: "#2dd4bf",
+
+    Salary: "#60a5fa",
+
+    Other: "#94a3b8"
+
+};
+
+
+function updateChart() {
+
+    // Prevent a missing chart library from
+    // breaking the rest of the application
+
+    if (typeof Chart === "undefined") {
+
+        console.warn("Chart.js could not be loaded.");
+
+        return;
+
+    }
+
+
+    const monthlyExpenses =
+        getMonthlyExpenses();
+
+
+    const categoryTotals = {};
+
+
+    // Calculate the total for each category
+
+    monthlyExpenses.forEach(transaction => {
+
+        const category = transaction.category;
+
+        if (!categoryTotals[category]) {
+
+            categoryTotals[category] = 0;
+
+        }
+
+        categoryTotals[category] +=
+            toPaise(transaction.amount);
+
+    });
+
+
+    // Convert object keys into chart labels
+
+    const labels = Object.keys(categoryTotals);
+
+
+    // Convert paise back to rupees
+
+    const values = labels.map(category => {
+
+        return categoryTotals[category] / 100;
+
+    });
+
+
+    const colors = labels.map(category => {
+
+        return categoryColors[category] ||
+            "#94a3b8";
+
+    });
+
+
+    const hasExpenses = labels.length > 0;
+
+
+    // Destroy the previous chart
+
+    if (expenseChart) {
+
+        expenseChart.destroy();
+
+    }
+
+
+    const canvas =
+        document.getElementById("expenseChart");
+
+
+    // Create a new doughnut chart
+
+    expenseChart = new Chart(canvas, {
+
+        type: "doughnut",
+
+        data: {
+
+            labels: hasExpenses
+                ? labels
+                : ["No expenses this month"],
+
+            datasets: [
+
+                {
+
+                    data: hasExpenses
+                        ? values
+                        : [1],
+
+                    backgroundColor: hasExpenses
+                        ? colors
+                        : ["#334155"],
+
+                    borderWidth: 0,
+
+                    hoverOffset: 6
+
+                }
+
+            ]
+
+        },
+
+        options: {
+
+            responsive: true,
+
+            maintainAspectRatio: false,
+
+            cutout: "70%",
+
+            plugins: {
+
+                legend: {
+
+                    position: "bottom",
+
+                    labels: {
+
+                        color: "#cbd5e1",
+
+                        padding: 16,
+
+                        usePointStyle: true,
+
+                        font: {
+                            size: 11
+                        }
+
+                    }
+
+                },
+
+                tooltip: {
+
+                    enabled: hasExpenses,
+
+                    callbacks: {
+
+                        label: function(context) {
+
+                            const amount =
+                                Number(context.raw);
+
+                            const total =
+                                values.reduce(
+                                    (sum, value) =>
+                                        sum + value,
+                                    0
+                                );
+
+                            const percentage =
+                                total > 0
+                                    ? (amount / total * 100)
+                                        .toFixed(1)
+                                    : 0;
+
+                            return (
+                                context.label +
+                                ": " +
+                                formatCurrency(amount) +
+                                ` (${percentage}%)`
+                            );
+
+                        }
+
+                    }
+
+                }
+
+            }
+
+        }
+
+    });
+
+}
+
+
+// ========================================
+// 12. MONTHLY BUDGET CALCULATIONS
+// ========================================
+
+function updateBudget() {
+
+    const monthlyExpenses =
+        getMonthlyExpenses();
+
+
+    const spentPaise = monthlyExpenses.reduce(
+
+        (sum, transaction) => {
+
+            return sum + toPaise(transaction.amount);
+
+        },
+
+        0
+
+    );
+
+
+    const budgetPaise =
+        toPaise(monthlyBudget);
+
+
+    const remainingPaise =
+        budgetPaise - spentPaise;
+
+
+    const budgetSpentElement =
+        document.getElementById("budgetSpent");
+
+    const budgetLimitElement =
+        document.getElementById("budgetLimit");
+
+    const budgetProgress =
+        document.getElementById("budgetProgress");
+
+    const budgetPercentage =
+        document.getElementById("budgetPercentage");
+
+    const remainingBudget =
+        document.getElementById("remainingBudget");
+
+
+    // Update displayed spending
+
+    budgetSpentElement.textContent =
+        formatCurrency(spentPaise / 100);
+
+    budgetLimitElement.textContent =
+        formatCurrency(monthlyBudget);
+
+
+    // Reset previous warning styles
+
+    budgetProgress.classList.remove(
+        "warning",
+        "danger"
+    );
+
+    remainingBudget.classList.remove(
+        "negative"
+    );
+
+
+    // Handle an unset budget
+
+    if (budgetPaise === 0) {
+
+        budgetProgress.style.width = "0%";
+
+        budgetPercentage.textContent =
+            "Set a monthly budget to track your spending.";
+
+        remainingBudget.textContent = "—";
+
+        return;
+
+    }
+
+
+    // Calculate budget utilization
+
+    const percentage =
+        (spentPaise / budgetPaise) * 100;
+
+
+    // Prevent the progress bar from overflowing
+
+    const progressWidth =
+        Math.min(percentage, 100);
+
+
+    budgetProgress.style.width =
+        `${progressWidth}%`;
+
+
+    remainingBudget.textContent =
+        formatCurrency(remainingPaise / 100);
+
+
+    // Budget warning states
+
+    if (spentPaise > budgetPaise) {
+
+        budgetProgress.classList.add("danger");
+
+        remainingBudget.classList.add("negative");
+
+        budgetPercentage.textContent =
+            `${percentage.toFixed(1)}% used — ` +
+            `Over budget by ${formatCurrency(
+                -remainingPaise / 100
+            )}!`;
+
+    } else if (spentPaise === budgetPaise) {
+
+        budgetProgress.classList.add("danger");
+
+        budgetPercentage.textContent =
+            "100% used — Budget limit reached.";
+
+    } else if (percentage >= 80) {
+
+        budgetProgress.classList.add("warning");
+
+        budgetPercentage.textContent =
+            `${percentage.toFixed(1)}% used — ` +
+            "Approaching your budget limit.";
+
+    } else {
+
+        budgetPercentage.textContent =
+            `${percentage.toFixed(1)}% of budget used`;
+
+    }
+
+}
+
+
+// ========================================
+// 13. OPEN ADD TRANSACTION MODAL
 // ========================================
 
 function openAddModal() {
@@ -447,7 +858,7 @@ addTransactionBtn.addEventListener(
 
 
 // ========================================
-// 10. OPEN EDIT TRANSACTION MODAL
+// 14. OPEN EDIT TRANSACTION MODAL
 // ========================================
 
 function openEditModal(id) {
@@ -467,7 +878,6 @@ function openEditModal(id) {
 
 
     transactionForm.reset();
-
 
     document.getElementById("transactionId")
         .value = transaction.id;
@@ -497,7 +907,7 @@ function openEditModal(id) {
 
 
 // ========================================
-// 11. CLOSE TRANSACTION MODAL
+// 15. CLOSE TRANSACTION MODAL
 // ========================================
 
 closeModalBtn.addEventListener("click", () => {
@@ -515,7 +925,7 @@ cancelBtn.addEventListener("click", () => {
 
 
 // ========================================
-// 12. CREATE OR UPDATE TRANSACTION
+// 16. CREATE OR UPDATE TRANSACTION
 // ========================================
 
 transactionForm.addEventListener(
@@ -529,8 +939,6 @@ transactionForm.addEventListener(
             "transactionId"
         ).value;
 
-
-        // Collect form data
 
         const transactionData = {
 
@@ -557,8 +965,6 @@ transactionForm.addEventListener(
         };
 
 
-        // Determine whether to create or update
-
         const isEditing = id !== "";
 
         const url = isEditing
@@ -577,8 +983,6 @@ transactionForm.addEventListener(
 
         submitBtn.disabled = true;
 
-
-        // Save transaction to backend
 
         try {
 
@@ -610,14 +1014,10 @@ transactionForm.addEventListener(
         }
 
 
-        // Close form after successful save
-
         transactionModal.close();
 
         transactionForm.reset();
 
-
-        // Retrieve fresh data
 
         try {
 
@@ -643,7 +1043,7 @@ transactionForm.addEventListener(
 
 
 // ========================================
-// 13. DELETE TRANSACTION
+// 17. DELETE TRANSACTION
 // ========================================
 
 async function deleteTransaction(id) {
@@ -658,7 +1058,6 @@ async function deleteTransaction(id) {
     const confirmed = confirm(
         `Delete "${transaction.description}"?`
     );
-
 
     if (!confirmed) return;
 
@@ -705,7 +1104,7 @@ async function deleteTransaction(id) {
 
 
 // ========================================
-// 14. SEARCH AND FILTER EVENTS
+// 18. SEARCH AND FILTER EVENTS
 // ========================================
 
 searchInput.addEventListener(
@@ -725,24 +1124,17 @@ categoryFilter.addEventListener(
 
 
 // ========================================
-// 15. BUDGET MODAL
-// Full integration in Lesson 7
+// 19. BUDGET MODAL
 // ========================================
 
-const budgetModal =
-    document.getElementById("budgetModal");
-
-const editBudgetBtn =
-    document.getElementById("editBudgetBtn");
-
-const cancelBudgetBtn =
-    document.getElementById("cancelBudgetBtn");
-
-const budgetForm =
-    document.getElementById("budgetForm");
-
-
 editBudgetBtn.addEventListener("click", () => {
+
+    budgetForm.reset();
+
+    document.getElementById("budgetAmount")
+        .value = monthlyBudget > 0
+            ? monthlyBudget
+            : "";
 
     budgetModal.showModal();
 
@@ -756,19 +1148,82 @@ cancelBudgetBtn.addEventListener("click", () => {
 });
 
 
-budgetForm.addEventListener("submit", event => {
+// ========================================
+// 20. SAVE MONTHLY BUDGET
+// ========================================
 
-    event.preventDefault();
+budgetForm.addEventListener(
+    "submit",
+    async event => {
 
-    alert(
-        "Budget integration is coming in Lesson 7."
-    );
+        event.preventDefault();
 
-});
+
+        const amount = Number(
+
+            document.getElementById(
+                "budgetAmount"
+            ).value
+
+        );
+
+
+        const submitBtn =
+            budgetForm.querySelector(
+                'button[type="submit"]'
+            );
+
+        submitBtn.disabled = true;
+
+
+        try {
+
+            const data = await apiRequest(
+                "/api/budget",
+                {
+
+                    method: "PUT",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+                        amount: amount
+                    })
+
+                }
+            );
+
+
+            monthlyBudget = data.amount;
+
+            updateBudget();
+
+            budgetModal.close();
+
+
+        } catch (error) {
+
+            console.error(error);
+
+            alert(
+                "Unable to save budget: " +
+                error.message
+            );
+
+        } finally {
+
+            submitBtn.disabled = false;
+
+        }
+
+    }
+);
 
 
 // ========================================
-// 16. SIDEBAR NAVIGATION
+// 21. SIDEBAR NAVIGATION
 // ========================================
 
 const navLinks =
@@ -793,14 +1248,30 @@ navLinks.forEach(link => {
 
 
 // ========================================
-// 17. INITIALIZE APPLICATION
+// 22. INITIALIZE APPLICATION
 // ========================================
 
 async function initializeApp() {
 
     try {
 
-        await loadTransactions();
+        const [transactionData, budgetData] =
+            await Promise.all([
+
+                apiRequest("/api/transactions"),
+
+                apiRequest("/api/budget")
+
+            ]);
+
+
+        transactions = transactionData;
+
+        monthlyBudget = budgetData.amount;
+
+
+        refreshDashboard();
+
 
         console.log(
             "SpendWise initialized successfully."
@@ -811,7 +1282,7 @@ async function initializeApp() {
         console.error(error);
 
         alert(
-            "Unable to load transactions. " +
+            "Unable to load SpendWise. " +
             "Make sure the server is running."
         );
 
@@ -820,4 +1291,373 @@ async function initializeApp() {
 }
 
 
+
+
+// ========================================
+// CLEAR TRANSACTION HISTORY
+// ========================================
+
+const clearHistoryBtn =
+    document.getElementById("clearHistoryBtn");
+
+const clearHistoryModal =
+    document.getElementById("clearHistoryModal");
+
+const cancelClearHistoryBtn =
+    document.getElementById("cancelClearHistoryBtn");
+
+const confirmClearHistoryBtn =
+    document.getElementById("confirmClearHistoryBtn");
+
+
+// Open confirmation modal
+
+clearHistoryBtn.addEventListener("click", () => {
+
+    if (transactions.length === 0) {
+
+        alert("There are no transactions to delete.");
+
+        return;
+
+    }
+
+    document.getElementById("clearHistoryCount")
+        .textContent =
+            `${transactions.length} transaction(s) will be deleted.`;
+
+    clearHistoryModal.showModal();
+
+});
+
+
+// Cancel deletion
+
+cancelClearHistoryBtn.addEventListener(
+    "click",
+    () => {
+
+        clearHistoryModal.close();
+
+    }
+);
+
+
+// Confirm deletion
+
+confirmClearHistoryBtn.addEventListener(
+    "click",
+    async () => {
+
+        confirmClearHistoryBtn.disabled = true;
+
+        cancelClearHistoryBtn.disabled = true;
+
+        try {
+
+            const result = await apiRequest(
+                "/api/transactions",
+                {
+                    method: "DELETE"
+                }
+            );
+
+            console.log(result.message);
+
+            console.log(
+                "Deleted records:",
+                result.deletedCount
+            );
+
+            transactions = [];
+
+            clearHistoryModal.close();
+
+        } catch (error) {
+
+            console.error(error);
+
+            alert(
+                "Unable to confirm deletion: " +
+                error.message
+            );
+
+            return;
+
+        } finally {
+
+            confirmClearHistoryBtn.disabled = false;
+
+            cancelClearHistoryBtn.disabled = false;
+
+        }
+
+        try {
+
+            await loadTransactions();
+
+        } catch (error) {
+
+            refreshDashboard();
+
+            console.error(error);
+
+            alert(
+                "History cleared, but the server " +
+                "could not be refreshed."
+            );
+
+        }
+
+    }
+);
+
+// ========================================
+// MONTH-WISE CALENDAR FILTER
+// ========================================
+
+const calendarBtn =
+    document.getElementById("calendarBtn");
+
+const calendarPicker =
+    document.getElementById("calendarPicker");
+
+const calendarMonths =
+    document.getElementById("calendarMonths");
+
+const calendarYearElement =
+    document.getElementById("calendarYear");
+
+const selectedMonthLabel =
+    document.getElementById("selectedMonthLabel");
+
+const previousYearBtn =
+    document.getElementById("previousYearBtn");
+
+const nextYearBtn =
+    document.getElementById("nextYearBtn");
+
+const showAllMonthsBtn =
+    document.getElementById("showAllMonthsBtn");
+
+
+const monthNames = [
+
+    "Jan", "Feb", "Mar",
+
+    "Apr", "May", "Jun",
+
+    "Jul", "Aug", "Sep",
+
+    "Oct", "Nov", "Dec"
+
+];
+
+
+// ========================================
+// OPEN OR CLOSE CALENDAR
+// ========================================
+
+function setCalendarOpen(isOpen) {
+
+    calendarPicker.hidden = !isOpen;
+
+    calendarBtn.setAttribute(
+        "aria-expanded",
+        String(isOpen)
+    );
+
+}
+
+
+calendarBtn.addEventListener("click", () => {
+
+    if (!calendarPicker.hidden) {
+
+        setCalendarOpen(false);
+
+        return;
+
+    }
+
+    calendarYear = selectedMonth
+        ? Number(selectedMonth.slice(0, 4))
+        : new Date().getFullYear();
+
+    renderCalendar();
+
+    setCalendarOpen(true);
+
+});
+
+
+// ========================================
+// RENDER MONTH BUTTONS
+// ========================================
+
+function renderCalendar() {
+
+    calendarYearElement.textContent =
+        calendarYear;
+
+    calendarMonths.replaceChildren();
+
+
+    monthNames.forEach((month, index) => {
+
+        const button =
+            document.createElement("button");
+
+        button.type = "button";
+
+        button.className = "month-btn";
+
+        button.textContent = month;
+
+
+        const monthNumber = String(
+            index + 1
+        ).padStart(2, "0");
+
+
+        const monthValue =
+            `${calendarYear}-${monthNumber}`;
+
+
+        // Highlight the selected month
+
+        if (monthValue === selectedMonth) {
+
+            button.classList.add("selected");
+
+        }
+
+
+        // Highlight the current month
+
+        if (
+            monthValue ===
+            getTodayDate().slice(0, 7)
+        ) {
+
+            button.classList.add("current-month");
+
+        }
+
+
+        // Select a month
+
+        button.addEventListener("click", () => {
+
+            selectedMonth = monthValue;
+
+            selectedMonthLabel.textContent =
+                `${month} ${calendarYear}`;
+
+            setCalendarOpen(false);
+
+            renderTransactions();
+
+        });
+
+
+        calendarMonths.appendChild(button);
+
+    });
+
+}
+
+
+// ========================================
+// YEAR NAVIGATION
+// ========================================
+
+previousYearBtn.addEventListener(
+    "click",
+    () => {
+
+        if (calendarYear > 1) {
+
+            calendarYear--;
+
+            renderCalendar();
+
+        }
+
+    }
+);
+
+
+nextYearBtn.addEventListener(
+    "click",
+    () => {
+
+        if (calendarYear < 9999) {
+
+            calendarYear++;
+
+            renderCalendar();
+
+        }
+
+    }
+);
+
+
+// ========================================
+// RESET MONTH FILTER
+// ========================================
+
+showAllMonthsBtn.addEventListener(
+    "click",
+    () => {
+
+        selectedMonth = "";
+
+        selectedMonthLabel.textContent =
+            "All months";
+
+        setCalendarOpen(false);
+
+        renderTransactions();
+
+    }
+);
+
+
+// ========================================
+// CLOSE CALENDAR WHEN CLICKING OUTSIDE
+// ========================================
+
+document.addEventListener("click", event => {
+
+    if (
+        !calendarPicker.hidden &&
+
+        !calendarPicker.contains(event.target) &&
+
+        !calendarBtn.contains(event.target)
+    ) {
+
+        setCalendarOpen(false);
+
+    }
+
+});
+
+
+document.addEventListener("keydown", event => {
+
+    if (
+        event.key === "Escape" &&
+        !calendarPicker.hidden
+    ) {
+
+        setCalendarOpen(false);
+
+        calendarBtn.focus();
+
+    }
+
+});
 initializeApp();

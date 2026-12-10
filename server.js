@@ -17,7 +17,9 @@ app.use(express.json());
 app.use(express.static(
     path.join(__dirname, "public")
 ));
-
+app.use("/vendor/chartjs", express.static(
+    path.join(__dirname, "node_modules", "chart.js", "dist")
+));
 
 // ========================================
 // 2. CONFIGURATION
@@ -414,7 +416,22 @@ app.delete("/api/transactions/:id", (req, res) => {
     });
 
 });
+// ========================================
+// DELETE ALL TRANSACTIONS
+// ========================================
 
+app.delete("/api/transactions", (req, res) => {
+
+    const result = db.prepare(`
+        DELETE FROM transactions
+    `).run();
+
+    res.json({
+        message: "Transaction history cleared successfully.",
+        deletedCount: result.changes
+    });
+
+});
 
 // ========================================
 // 10. GET MONTHLY BUDGET
