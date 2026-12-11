@@ -1,7 +1,7 @@
 
-# SpendWise — Personal Expense Tracker
+# Wallet404 — Personal Expense Tracker
 
-SpendWise is a full-stack personal finance web application
+Wallet404 is a full-stack personal finance web application
 designed to help users track income, manage expenses, visualize
 spending patterns, and monitor monthly budgets through a
 responsive dashboard.
@@ -71,7 +71,7 @@ floating-point precision errors.
 ### Responsive Mobile Layout
 
 <img src="screenshots/mobile-view.png"
-     alt="SpendWise Mobile View" width="300">
+     alt="Wallet404 Mobile View" width="300">
 
 All screenshots use fictional demonstration data.
 
@@ -88,13 +88,13 @@ All screenshots use fictional demonstration data.
 1. Clone the repository:
 
    ```bash
-   git clone https://github.com/saptarshisaha07/SpendWise.git
+   git clone https://github.com/saptarshisaha07/Wallet404.git
    ```
 
 2. Navigate to the project directory:
 
    ```bash
-   cd SpendWise
+   cd Wallet404
    ```
 
 3. Install dependencies:
@@ -135,7 +135,7 @@ No external database server or API key is required.
 ## Project Structure
 
 ```text
-SpendWise/
+Wallet404/
 ├── public/
 │   ├── index.html
 │   ├── style.css
@@ -177,7 +177,7 @@ SpendWise/
 
 ## Current Limitations
 
-SpendWise is currently a local, single-user application.
+Wallet404 is currently a local, single-user application.
 
 The financial summary displays all-time totals, while
 spending analytics and budget calculations use the current

@@ -1274,7 +1274,7 @@ async function initializeApp() {
 
 
         console.log(
-            "SpendWise initialized successfully."
+            "Wallet404 initialized successfully."
         );
 
     } catch (error) {
@@ -1282,7 +1282,7 @@ async function initializeApp() {
         console.error(error);
 
         alert(
-            "Unable to load SpendWise. " +
+            "Unable to load Wallet404. " +
             "Make sure the server is running."
         );
 

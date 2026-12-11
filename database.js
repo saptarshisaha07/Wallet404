@@ -8,7 +8,7 @@ const path = require("path");
 // ========================================
 
 const db = new Database(
-    path.join(__dirname, "spendwise.db")
+    path.join(__dirname, "Wallet404.db")
 );
 
 console.log("SQLite database connected.");

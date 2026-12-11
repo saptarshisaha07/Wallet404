@@ -160,7 +160,7 @@ app.get("/api/health", (req, res) => {
 
     res.json({
         status: "success",
-        message: "SpendWise server is running!"
+        message: "Wallet404 server is running!"
     });
 
 });
@@ -533,7 +533,7 @@ app.use((err, req, res, next) => {
 app.listen(PORT, "127.0.0.1", () => {
 
     console.log(
-        `SpendWise running at http://localhost:${PORT}`
+        `Wallet404 running at http://localhost:${PORT}`
     );
 
 });
