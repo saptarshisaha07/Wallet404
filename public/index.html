@@ -58,42 +58,181 @@
 
             <!-- HEADER -->
 
+            
             <header class="dashboard-header">
-                <div>
-                    <h1>Dashboard</h1>
-                    <p>Track your spending and manage your finances.</p>
+
+                <div class="header-intro">
+
+                    <div class="dashboard-eyebrow">
+                        <span class="live-dot"></span>
+                        YOUR FINANCIAL OVERVIEW
+                    </div>
+
+                    <h1 id="greeting">Good evening!</h1>
+
                 </div>
 
-                <button class="primary-btn" id="addTransactionBtn">
-                    + Add Transaction
-                </button>
+                <div class="header-actions">
+
+                    <div class="current-date" id="currentDate"></div>
+
+                    <button class="primary-btn" id="addTransactionBtn">
+
+                        <svg viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2"
+                            width="20" height="20">
+
+                            <path d="M12 5v14M5 12h14"/>
+
+                        </svg>
+
+                        Add Transaction
+
+                    </button>
+
+                </div>
+
             </header>
+
 
             <!-- SUMMARY CARDS -->
 
-            <section class="summary-cards">
+                            
+                <section class="summary-cards">
 
-                <div class="summary-card balance-card">
-                    <p>Total Balance</p>
-                    <h2 id="totalBalance">₹0.00</h2>
-                    <span>Available balance</span>
-                </div>
+                    <!-- PREMIUM BALANCE CARD -->
 
-                <div class="summary-card income-card">
-                    <p>Total Income</p>
-                    <h2 id="totalIncome">₹0.00</h2>
-                    <span>Money received</span>
-                </div>
+                    <div class="summary-card balance-card">
 
-                <div class="summary-card expense-card">
-                    <p>Total Expenses</p>
-                    <h2 id="totalExpenses">₹0.00</h2>
-                    <span>Money spent</span>
-                </div>
+                        <div class="card-top">
 
-            </section>
+                            <p>TOTAL BALANCE</p>
+
+                            <div class="card-icon">
+
+                                <svg viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="1.8">
+
+                                    <rect x="3" y="5" width="18"
+                                        height="15" rx="3"/>
+
+                                    <path d="M3 9h18M16 14h2"/>
+
+                                </svg>
+
+                            </div>
+
+                        </div>
+
+                        <h2 id="totalBalance">₹0.00</h2>
+
+                        <div class="balance-card-footer">
+
+                            <span>YOUR PERSONAL WALLET</span>
+
+                            <strong>404</strong>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- INCOME CARD -->
+
+                    <div class="summary-card income-card">
+
+                        <div class="card-top">
+
+                            <div class="card-icon income-icon">
+
+                                <svg viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2">
+
+                                    <path d="M18 6L6 18M6 8v10h10"/>
+
+                                </svg>
+
+                            </div>
+
+                            <span class="card-indicator">IN</span>
+
+                        </div>
+
+                        <p>Total Income</p>
+
+                        <h2 id="totalIncome">₹0.00</h2>
+
+                        <span>All-time money received</span>
+
+                    </div>
+
+
+                    <!-- EXPENSE CARD -->
+
+                    <div class="summary-card expense-card">
+
+                        <div class="card-top">
+
+                            <div class="card-icon expense-icon">
+
+                                <svg viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2">
+
+                                    <path d="M6 18L18 6M8 6h10v10"/>
+
+                                </svg>
+
+                            </div>
+
+                            <span class="card-indicator">OUT</span>
+
+                        </div>
+
+                        <p>Total Expenses</p>
+
+                        <h2 id="totalExpenses">₹0.00</h2>
+
+                        <span>All-time money spent</span>
+
+                    </div>
+
+                </section>
+
 
             <!-- ANALYTICS AND BUDGET -->
+
+<!-- SPENDING ACTIVITY -->
+
+<section class="panel trend-panel" id="spendingActivity">
+
+    <div class="panel-header">
+
+        <div>
+
+            <h2>Spending Activity</h2>
+
+            <p class="panel-subtitle">
+                Your daily expenses this month
+            </p>
+
+        </div>
+
+        <span class="period-tag" id="trendMonth">
+            This month
+        </span>
+
+    </div>
+
+    <div class="trend-chart-container">
+
+        <canvas id="spendingTrendChart"></canvas>
+
+    </div>
+
+</section>
 
             <section class="overview-grid">
 
@@ -538,7 +677,12 @@
 
 </dialog>
 
-
+<div
+    id="toastContainer"
+    class="toast-container"
+    role="status"
+    aria-live="polite"
+></div>
     <!-- JAVASCRIPT -->
 
     <script src="/vendor/chartjs/chart.umd.min.js"></script>

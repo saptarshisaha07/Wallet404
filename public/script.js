@@ -6,11 +6,11 @@
 let transactions = [];
 let monthlyBudget = 0;
 let expenseChart = null;
+let spendingTrendChart = null;
 
 let selectedMonth = "";
 
 let calendarYear = new Date().getFullYear();
-
 
 // ========================================
 // 2. DOM ELEMENTS
@@ -55,7 +55,6 @@ const editBudgetBtn =
 const cancelBudgetBtn =
     document.getElementById("cancelBudgetBtn");
 
-
 // ========================================
 // 3. HELPER FUNCTIONS
 // ========================================
@@ -68,7 +67,6 @@ function formatCurrency(amount) {
     }).format(amount);
 
 }
-
 
 function getTodayDate() {
 
@@ -88,7 +86,6 @@ function getTodayDate() {
 
 }
 
-
 function formatDate(date) {
 
     return new Date(
@@ -101,13 +98,11 @@ function formatDate(date) {
 
 }
 
-
 function toPaise(amount) {
 
     return Math.round(amount * 100);
 
 }
-
 
 // ========================================
 // 4. API REQUEST HELPER
@@ -131,7 +126,6 @@ async function apiRequest(url, options = {}) {
 
 }
 
-
 // ========================================
 // 5. FETCH TRANSACTIONS AND BUDGET
 // ========================================
@@ -146,7 +140,6 @@ async function loadTransactions() {
 
 }
 
-
 async function loadBudget() {
 
     const data = await apiRequest(
@@ -158,7 +151,6 @@ async function loadBudget() {
     updateBudget();
 
 }
-
 
 // ========================================
 // 6. REFRESH DASHBOARD
@@ -174,8 +166,9 @@ function refreshDashboard() {
 
     updateBudget();
 
-}
+    updateSpendingTrend();
 
+}
 
 // ========================================
 // 7. CREATE TABLE CELL
@@ -197,7 +190,6 @@ function createCell(text, className = "") {
 
 }
 
-
 // ========================================
 // 8. RENDER TRANSACTIONS
 // ========================================
@@ -211,7 +203,6 @@ function renderTransactions() {
 
     const selectedCategory = categoryFilter.value;
 
-
     const filteredTransactions = transactions.filter(
         transaction => {
 
@@ -224,11 +215,9 @@ function renderTransactions() {
                     .toLowerCase()
                     .includes(searchTerm);
 
-
             const matchesType =
                 selectedType === "all" ||
                 transaction.type === selectedType;
-
 
             const matchesCategory =
                 selectedCategory === "all" ||
@@ -255,7 +244,6 @@ function renderTransactions() {
 
     transactionList.replaceChildren();
 
-
     if (filteredTransactions.length === 0) {
 
         const row = document.createElement("tr");
@@ -278,26 +266,40 @@ function renderTransactions() {
 
     }
 
-
     filteredTransactions.forEach(transaction => {
 
         const row = document.createElement("tr");
 
-
         // Description, category and date
 
-        row.appendChild(
-            createCell(transaction.description)
-        );
+        const descriptionCell = document.createElement("td");
+        const wrapper = document.createElement("div");
+        wrapper.className = "transaction-description";
 
-        row.appendChild(
-            createCell(transaction.category)
-        );
+        const icon = document.createElement("span");
+        icon.className = "category-icon";
+        icon.style.setProperty("--category-color",
+            categoryColors[transaction.category] || "#64748b");
+        icon.appendChild(createWalletIcon(transaction.category));
+
+        const description = document.createElement("span");
+        description.textContent = transaction.description;
+        wrapper.append(icon, description);
+        descriptionCell.appendChild(wrapper);
+        row.appendChild(descriptionCell);
+
+        const categoryCell = document.createElement("td");
+        const tag = document.createElement("span");
+        tag.className = "category-tag";
+        tag.textContent = transaction.category;
+        tag.style.setProperty("--category-color",
+            categoryColors[transaction.category] || "#94a3b8");
+        categoryCell.appendChild(tag);
+        row.appendChild(categoryCell);
 
         row.appendChild(
             createCell(formatDate(transaction.date))
         );
-
 
         // Transaction type
 
@@ -313,7 +315,6 @@ function renderTransactions() {
         typeCell.appendChild(typeBadge);
 
         row.appendChild(typeCell);
-
 
         // Amount
 
@@ -333,7 +334,6 @@ function renderTransactions() {
             )
         );
 
-
         // Action buttons
 
         const actionsCell =
@@ -343,7 +343,6 @@ function renderTransactions() {
             document.createElement("div");
 
         actions.className = "action-buttons";
-
 
         const editBtn =
             document.createElement("button");
@@ -360,7 +359,6 @@ function renderTransactions() {
 
         });
 
-
         const deleteBtn =
             document.createElement("button");
 
@@ -376,7 +374,6 @@ function renderTransactions() {
 
         });
 
-
         actions.appendChild(editBtn);
 
         actions.appendChild(deleteBtn);
@@ -391,7 +388,6 @@ function renderTransactions() {
 
 }
 
-
 // ========================================
 // 9. FINANCIAL SUMMARY
 // ========================================
@@ -401,7 +397,6 @@ function updateSummary() {
     let incomePaise = 0;
 
     let expensePaise = 0;
-
 
     transactions.forEach(transaction => {
 
@@ -420,10 +415,8 @@ function updateSummary() {
 
     });
 
-
     const balancePaise =
         incomePaise - expensePaise;
-
 
     document.getElementById("totalIncome")
         .textContent = formatCurrency(
@@ -435,7 +428,6 @@ function updateSummary() {
             expensePaise / 100
         );
 
-
     const balanceElement =
         document.getElementById("totalBalance");
 
@@ -444,11 +436,10 @@ function updateSummary() {
 
     balanceElement.style.color =
         balancePaise < 0
-            ? "var(--danger)"
-            : "var(--primary-light)";
+            ? "#fecdd3"
+            : "#ffffff";
 
 }
-
 
 // ========================================
 // 10. GET CURRENT MONTH'S EXPENSES
@@ -458,7 +449,6 @@ function getMonthlyExpenses() {
 
     const currentMonth =
         getTodayDate().slice(0, 7);
-
 
     return transactions.filter(transaction => {
 
@@ -470,7 +460,6 @@ function getMonthlyExpenses() {
     });
 
 }
-
 
 // ========================================
 // 11. SPENDING ANALYTICS
@@ -498,7 +487,6 @@ const categoryColors = {
 
 };
 
-
 function updateChart() {
 
     // Prevent a missing chart library from
@@ -512,13 +500,10 @@ function updateChart() {
 
     }
 
-
     const monthlyExpenses =
         getMonthlyExpenses();
 
-
     const categoryTotals = {};
-
 
     // Calculate the total for each category
 
@@ -537,11 +522,9 @@ function updateChart() {
 
     });
 
-
     // Convert object keys into chart labels
 
     const labels = Object.keys(categoryTotals);
-
 
     // Convert paise back to rupees
 
@@ -551,7 +534,6 @@ function updateChart() {
 
     });
 
-
     const colors = labels.map(category => {
 
         return categoryColors[category] ||
@@ -559,9 +541,7 @@ function updateChart() {
 
     });
 
-
     const hasExpenses = labels.length > 0;
-
 
     // Destroy the previous chart
 
@@ -571,16 +551,36 @@ function updateChart() {
 
     }
 
-
     const canvas =
         document.getElementById("expenseChart");
-
 
     // Create a new doughnut chart
 
     expenseChart = new Chart(canvas, {
 
         type: "doughnut",
+        plugins: [{
+            id: "centerText",
+            afterDraw(chart) {
+                const { ctx, chartArea } = chart;
+                if (!chartArea) return;
+                const x = (chartArea.left + chartArea.right) / 2;
+                const y = (chartArea.top + chartArea.bottom) / 2;
+                const total = monthlyExpenses.reduce(
+                    (sum, t) => sum + toPaise(t.amount), 0);
+                ctx.save();
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillStyle = "#f8fafc";
+                ctx.font = "bold 19px Segoe UI";
+                ctx.fillText(formatCurrency(total / 100), x, y - 7,
+                    (chartArea.right - chartArea.left) * 0.52);
+                ctx.fillStyle = "#94a3b8";
+                ctx.font = "11px Segoe UI";
+                ctx.fillText("Spent this month", x, y + 15);
+                ctx.restore();
+            }
+        }],
 
         data: {
 
@@ -602,7 +602,9 @@ function updateChart() {
 
                     borderWidth: 0,
 
-                    hoverOffset: 6
+                    borderRadius: 6,
+                    spacing: 4,
+                    hoverOffset: 10
 
                 }
 
@@ -616,7 +618,7 @@ function updateChart() {
 
             maintainAspectRatio: false,
 
-            cutout: "70%",
+            cutout: "76%",
 
             plugins: {
 
@@ -685,7 +687,6 @@ function updateChart() {
 
 }
 
-
 // ========================================
 // 12. MONTHLY BUDGET CALCULATIONS
 // ========================================
@@ -694,7 +695,6 @@ function updateBudget() {
 
     const monthlyExpenses =
         getMonthlyExpenses();
-
 
     const spentPaise = monthlyExpenses.reduce(
 
@@ -708,14 +708,11 @@ function updateBudget() {
 
     );
 
-
     const budgetPaise =
         toPaise(monthlyBudget);
 
-
     const remainingPaise =
         budgetPaise - spentPaise;
-
 
     const budgetSpentElement =
         document.getElementById("budgetSpent");
@@ -732,7 +729,6 @@ function updateBudget() {
     const remainingBudget =
         document.getElementById("remainingBudget");
 
-
     // Update displayed spending
 
     budgetSpentElement.textContent =
@@ -740,7 +736,6 @@ function updateBudget() {
 
     budgetLimitElement.textContent =
         formatCurrency(monthlyBudget);
-
 
     // Reset previous warning styles
 
@@ -752,7 +747,6 @@ function updateBudget() {
     remainingBudget.classList.remove(
         "negative"
     );
-
 
     // Handle an unset budget
 
@@ -769,26 +763,21 @@ function updateBudget() {
 
     }
 
-
     // Calculate budget utilization
 
     const percentage =
         (spentPaise / budgetPaise) * 100;
-
 
     // Prevent the progress bar from overflowing
 
     const progressWidth =
         Math.min(percentage, 100);
 
-
     budgetProgress.style.width =
         `${progressWidth}%`;
 
-
     remainingBudget.textContent =
         formatCurrency(remainingPaise / 100);
-
 
     // Budget warning states
 
@@ -828,7 +817,6 @@ function updateBudget() {
 
 }
 
-
 // ========================================
 // 13. OPEN ADD TRANSACTION MODAL
 // ========================================
@@ -850,12 +838,10 @@ function openAddModal() {
 
 }
 
-
 addTransactionBtn.addEventListener(
     "click",
     openAddModal
 );
-
 
 // ========================================
 // 14. OPEN EDIT TRANSACTION MODAL
@@ -867,7 +853,6 @@ function openEditModal(id) {
         item => item.id === id
     );
 
-
     if (!transaction) {
 
         alert("Transaction not found.");
@@ -875,7 +860,6 @@ function openEditModal(id) {
         return;
 
     }
-
 
     transactionForm.reset();
 
@@ -900,11 +884,9 @@ function openEditModal(id) {
     document.getElementById("transactionDate")
         .value = transaction.date;
 
-
     transactionModal.showModal();
 
 }
-
 
 // ========================================
 // 15. CLOSE TRANSACTION MODAL
@@ -916,13 +898,11 @@ closeModalBtn.addEventListener("click", () => {
 
 });
 
-
 cancelBtn.addEventListener("click", () => {
 
     transactionModal.close();
 
 });
-
 
 // ========================================
 // 16. CREATE OR UPDATE TRANSACTION
@@ -934,11 +914,9 @@ transactionForm.addEventListener(
 
         event.preventDefault();
 
-
         const id = document.getElementById(
             "transactionId"
         ).value;
-
 
         const transactionData = {
 
@@ -964,7 +942,6 @@ transactionForm.addEventListener(
 
         };
 
-
         const isEditing = id !== "";
 
         const url = isEditing
@@ -975,14 +952,12 @@ transactionForm.addEventListener(
             ? "PUT"
             : "POST";
 
-
         const submitBtn =
             transactionForm.querySelector(
                 'button[type="submit"]'
             );
 
         submitBtn.disabled = true;
-
 
         try {
 
@@ -1013,12 +988,15 @@ transactionForm.addEventListener(
 
         }
 
-
         transactionModal.close();
 
         transactionForm.reset();
 
-
+        showToast(
+            isEditing
+                ? "Transaction updated successfully."
+                : "Transaction added successfully."
+        );
         try {
 
             await loadTransactions();
@@ -1041,7 +1019,6 @@ transactionForm.addEventListener(
     }
 );
 
-
 // ========================================
 // 17. DELETE TRANSACTION
 // ========================================
@@ -1054,13 +1031,11 @@ async function deleteTransaction(id) {
 
     if (!transaction) return;
 
-
     const confirmed = confirm(
         `Delete "${transaction.description}"?`
     );
 
     if (!confirmed) return;
-
 
     try {
 
@@ -1084,6 +1059,7 @@ async function deleteTransaction(id) {
 
     }
 
+    showToast("Transaction deleted successfully.");
 
     try {
 
@@ -1101,7 +1077,6 @@ async function deleteTransaction(id) {
     }
 
 }
-
 
 // ========================================
 // 18. SEARCH AND FILTER EVENTS
@@ -1122,7 +1097,6 @@ categoryFilter.addEventListener(
     renderTransactions
 );
 
-
 // ========================================
 // 19. BUDGET MODAL
 // ========================================
@@ -1140,13 +1114,11 @@ editBudgetBtn.addEventListener("click", () => {
 
 });
 
-
 cancelBudgetBtn.addEventListener("click", () => {
 
     budgetModal.close();
 
 });
-
 
 // ========================================
 // 20. SAVE MONTHLY BUDGET
@@ -1158,7 +1130,6 @@ budgetForm.addEventListener(
 
         event.preventDefault();
 
-
         const amount = Number(
 
             document.getElementById(
@@ -1167,14 +1138,12 @@ budgetForm.addEventListener(
 
         );
 
-
         const submitBtn =
             budgetForm.querySelector(
                 'button[type="submit"]'
             );
 
         submitBtn.disabled = true;
-
 
         try {
 
@@ -1195,13 +1164,12 @@ budgetForm.addEventListener(
                 }
             );
 
-
             monthlyBudget = data.amount;
 
             updateBudget();
 
             budgetModal.close();
-
+            showToast("Monthly budget updated successfully.");
 
         } catch (error) {
 
@@ -1221,14 +1189,12 @@ budgetForm.addEventListener(
     }
 );
 
-
 // ========================================
 // 21. SIDEBAR NAVIGATION
 // ========================================
 
 const navLinks =
     document.querySelectorAll(".nav-link");
-
 
 navLinks.forEach(link => {
 
@@ -1245,7 +1211,6 @@ navLinks.forEach(link => {
     });
 
 });
-
 
 // ========================================
 // 22. INITIALIZE APPLICATION
@@ -1264,14 +1229,11 @@ async function initializeApp() {
 
             ]);
 
-
         transactions = transactionData;
 
         monthlyBudget = budgetData.amount;
 
-
         refreshDashboard();
-
 
         console.log(
             "Wallet404 initialized successfully."
@@ -1290,9 +1252,6 @@ async function initializeApp() {
 
 }
 
-
-
-
 // ========================================
 // CLEAR TRANSACTION HISTORY
 // ========================================
@@ -1308,7 +1267,6 @@ const cancelClearHistoryBtn =
 
 const confirmClearHistoryBtn =
     document.getElementById("confirmClearHistoryBtn");
-
 
 // Open confirmation modal
 
@@ -1330,7 +1288,6 @@ clearHistoryBtn.addEventListener("click", () => {
 
 });
 
-
 // Cancel deletion
 
 cancelClearHistoryBtn.addEventListener(
@@ -1341,7 +1298,6 @@ cancelClearHistoryBtn.addEventListener(
 
     }
 );
-
 
 // Confirm deletion
 
@@ -1372,6 +1328,7 @@ confirmClearHistoryBtn.addEventListener(
             transactions = [];
 
             clearHistoryModal.close();
+            showToast("Transaction history cleared.");
 
         } catch (error) {
 
@@ -1440,7 +1397,6 @@ const nextYearBtn =
 const showAllMonthsBtn =
     document.getElementById("showAllMonthsBtn");
 
-
 const monthNames = [
 
     "Jan", "Feb", "Mar",
@@ -1452,7 +1408,6 @@ const monthNames = [
     "Oct", "Nov", "Dec"
 
 ];
-
 
 // ========================================
 // OPEN OR CLOSE CALENDAR
@@ -1468,7 +1423,6 @@ function setCalendarOpen(isOpen) {
     );
 
 }
-
 
 calendarBtn.addEventListener("click", () => {
 
@@ -1490,7 +1444,6 @@ calendarBtn.addEventListener("click", () => {
 
 });
 
-
 // ========================================
 // RENDER MONTH BUTTONS
 // ========================================
@@ -1501,7 +1454,6 @@ function renderCalendar() {
         calendarYear;
 
     calendarMonths.replaceChildren();
-
 
     monthNames.forEach((month, index) => {
 
@@ -1514,15 +1466,12 @@ function renderCalendar() {
 
         button.textContent = month;
 
-
         const monthNumber = String(
             index + 1
         ).padStart(2, "0");
 
-
         const monthValue =
-            `${calendarYear}-${monthNumber}`;
-
+            `${String(calendarYear).padStart(4, "0")}-${monthNumber}`;
 
         // Highlight the selected month
 
@@ -1531,7 +1480,6 @@ function renderCalendar() {
             button.classList.add("selected");
 
         }
-
 
         // Highlight the current month
 
@@ -1543,7 +1491,6 @@ function renderCalendar() {
             button.classList.add("current-month");
 
         }
-
 
         // Select a month
 
@@ -1560,13 +1507,11 @@ function renderCalendar() {
 
         });
 
-
         calendarMonths.appendChild(button);
 
     });
 
 }
-
 
 // ========================================
 // YEAR NAVIGATION
@@ -1587,7 +1532,6 @@ previousYearBtn.addEventListener(
     }
 );
 
-
 nextYearBtn.addEventListener(
     "click",
     () => {
@@ -1602,7 +1546,6 @@ nextYearBtn.addEventListener(
 
     }
 );
-
 
 // ========================================
 // RESET MONTH FILTER
@@ -1624,7 +1567,6 @@ showAllMonthsBtn.addEventListener(
     }
 );
 
-
 // ========================================
 // CLOSE CALENDAR WHEN CLICKING OUTSIDE
 // ========================================
@@ -1645,7 +1587,6 @@ document.addEventListener("click", event => {
 
 });
 
-
 document.addEventListener("keydown", event => {
 
     if (
@@ -1660,4 +1601,343 @@ document.addEventListener("keydown", event => {
     }
 
 });
+
+// ========================================
+// V2.0 - DYNAMIC GREETING
+// ========================================
+
+function updateGreeting() {
+
+    const now = new Date();
+
+    const hour = now.getHours();
+
+    let greeting;
+
+            if (hour < 5) {
+            greeting = "Still awake?";
+        } else if (hour < 12) {
+            greeting = "Good morning";
+        } else if (hour < 17) {
+            greeting = "Good afternoon";
+        } else if (hour < 21) {
+            greeting = "Good evening";
+        } else {
+            greeting = "Good night";
+        }
+
+    const greetingElement = document.getElementById("greeting");
+    if (greetingElement) greetingElement.textContent = `${greeting}! 👋`;
+
+    const dateElement = document.getElementById("currentDate");
+    if (dateElement) dateElement.textContent = now.toLocaleDateString(
+            "en-IN",
+            {
+                weekday: "short",
+                day: "numeric",
+                month: "short",
+                year: "numeric"
+            }
+        );
+
+}
+
+// ========================================
+// V2.0 - TOAST NOTIFICATIONS
+// ========================================
+
+function showToast(message, type = "success") {
+
+    const container = document.getElementById("toastContainer");
+    if (!container) {
+        if (type === "error") alert(message);
+        else console.log(message);
+        return;
+    }
+
+    const toast = document.createElement("div");
+
+    toast.className = `toast ${type}`;
+
+    const icon = document.createElement("span");
+
+    icon.className = "toast-icon";
+
+    icon.textContent =
+        type === "success" ? "✓" :
+        type === "error" ? "!" : "ⓘ";
+
+    const text = document.createElement("span");
+
+    text.className = "toast-message";
+
+    text.textContent = message;
+
+    const close = document.createElement("button");
+
+    close.type = "button";
+
+    close.className = "toast-close";
+
+    close.textContent = "×";
+
+    close.setAttribute(
+        "aria-label",
+        "Dismiss notification"
+    );
+
+    function removeToast() {
+
+        if (toast.classList.contains("removing")) {
+            return;
+        }
+
+        toast.classList.add("removing");
+
+        setTimeout(() => {
+
+            toast.remove();
+
+        }, 250);
+
+    }
+
+    close.addEventListener("click", removeToast);
+
+    toast.append(icon, text, close);
+
+    container.appendChild(toast);
+
+    setTimeout(removeToast, 4000);
+
+}
+
+// ========================================
+// V2.0 - SVG ICON LIBRARY
+// ========================================
+
+const walletIcons = {
+
+    dashboard: `
+        <rect x="3" y="3" width="7" height="7" rx="1"/>
+        <rect x="14" y="3" width="7" height="7" rx="1"/>
+        <rect x="3" y="14" width="7" height="7" rx="1"/>
+        <rect x="14" y="14" width="7" height="7" rx="1"/>
+    `,
+
+    transactions: `
+        <path d="M4 7h16M16 3l4 4-4 4"/>
+        <path d="M20 17H4M8 13l-4 4 4 4"/>
+    `,
+
+    budget: `
+        <rect x="3" y="5" width="18" height="15" rx="3"/>
+        <path d="M3 9h18M16 14h2"/>
+    `,
+
+    analytics: `
+        <path d="M12 3v9h9"/>
+        <path d="M21 15a9 9 0 1 1-12-12"/>
+        <path d="M15 3a9 9 0 0 1 6 6h-6z"/>
+    `,
+
+    Food: `
+        <path d="M4 3v7a3 3 0 0 0 6 0V3"/>
+        <path d="M7 3v18M18 3v18"/>
+        <path d="M18 3c-4 2-4 8 0 9"/>
+    `,
+
+    Transport: `
+        <rect x="3" y="8" width="18" height="10" rx="2"/>
+        <path d="M5 8l2-5h10l2 5"/>
+        <path d="M6 18v3M18 18v3"/>
+        <path d="M7 13h1M16 13h1"/>
+    `,
+
+    Shopping: `
+        <path d="M4 7h16l-1 14H5z"/>
+        <path d="M9 9V6a3 3 0 0 1 6 0v3"/>
+    `,
+
+    Education: `
+        <path d="M12 6C9 3 5 3 3 4v15c4-1 7 0 9 2"/>
+        <path d="M12 6c3-3 7-3 9-2v15c-4-1-7 0-9 2z"/>
+    `,
+
+    Entertainment: `
+        <rect x="3" y="5" width="18" height="14" rx="3"/>
+        <path d="M10 9l5 3-5 3z"/>
+    `,
+
+    Bills: `
+        <path d="M5 3h14v18l-3-2-4 2-4-2-3 2z"/>
+        <path d="M8 8h8M8 12h8M8 16h5"/>
+    `,
+
+    Allowance: `
+        <rect x="3" y="6" width="18" height="12" rx="2"/>
+        <circle cx="12" cy="12" r="3"/>
+    `,
+
+    Salary: `
+        <rect x="3" y="7" width="18" height="14" rx="2"/>
+        <path d="M8 7V3h8v4M3 13h18M10 13v2h4v-2"/>
+    `,
+
+    Other: `
+        <rect x="4" y="4" width="16" height="16" rx="4"/>
+        <path d="M8 12h8"/>
+    `
+
+};
+
+function createWalletIcon(name) {
+
+    const wrapper = document.createElement("span");
+
+    // Only fixed, developer-defined SVG content is used.
+
+    wrapper.innerHTML = `
+        <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+        >
+            ${walletIcons[name] || walletIcons.Other}
+        </svg>
+    `;
+
+    return wrapper.firstElementChild;
+
+}
+
+// ========================================
+// SIDEBAR ICONS
+// ========================================
+
+function initializeSidebarIcons() {
+
+    const navigationIcons = [
+        "dashboard",
+        "transactions",
+        "budget",
+        "analytics"
+    ];
+
+    document.querySelectorAll(".nav-link")
+        .forEach((link, index) => {
+
+            link.prepend(
+                createWalletIcon(
+                    navigationIcons[index]
+                )
+            );
+
+        });
+
+}
+
+// ========================================
+// V2.0 - DAILY SPENDING TREND
+// ========================================
+
+function updateSpendingTrend() {
+    const canvas = document.getElementById("spendingTrendChart");
+    if (typeof Chart === "undefined" || !canvas) return;
+
+    const now = new Date();
+    const currentDay = now.getDate();
+    const monthLabel = document.getElementById("trendMonth");
+    if (monthLabel) {
+        monthLabel.textContent = now.toLocaleDateString("en-IN", {
+            month: "long", year: "numeric"
+        });
+    }
+
+    // Sum expenses by day in integer paise.
+    const dailyTotals = new Array(currentDay).fill(0);
+    getMonthlyExpenses().forEach(transaction => {
+        const day = Number(transaction.date.slice(8, 10));
+        if (day >= 1 && day <= currentDay) {
+            dailyTotals[day - 1] += toPaise(transaction.amount);
+        }
+    });
+    const labels = dailyTotals.map((_, index) => index + 1);
+    const values = dailyTotals.map(amount => amount / 100);
+
+    if (spendingTrendChart) spendingTrendChart.destroy();
+    const ctx = canvas.getContext("2d");
+    const gradient = ctx.createLinearGradient(0, 0, 0, 280);
+    gradient.addColorStop(0, "rgba(129, 140, 248, 0.35)");
+    gradient.addColorStop(1, "rgba(129, 140, 248, 0)");
+
+    spendingTrendChart = new Chart(ctx, {
+        type: "line",
+        data: {
+            labels,
+            datasets: [{
+                label: "Daily Expenses",
+                data: values,
+                borderColor: "#818cf8",
+                backgroundColor: gradient,
+                borderWidth: 2.5,
+                fill: true,
+                tension: 0.35,
+                pointRadius: 3,
+                pointHoverRadius: 6,
+                pointBackgroundColor: "#a5b4fc",
+                pointBorderColor: "#111a2b",
+                pointBorderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { intersect: false, mode: "index" },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: "#172235",
+                    titleColor: "#f8fafc",
+                    bodyColor: "#c7d2fe",
+                    padding: 12,
+                    callbacks: {
+                        title: items => now.toLocaleDateString("en-IN", {
+                            month: "long"
+                        }) + " " + items[0].label,
+                        label: context => "Spent: " + formatCurrency(context.raw)
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    grid: { display: false },
+                    ticks: { color: "#8190a7", maxTicksLimit: 10 },
+                    border: { display: false }
+                },
+                y: {
+                    beginAtZero: true,
+                    grid: { color: "rgba(148, 163, 184, 0.08)" },
+                    ticks: {
+                        color: "#8190a7",
+                        callback: value => "₹" + Number(value).toLocaleString("en-IN")
+                    },
+                    border: { display: false }
+                }
+            }
+        }
+    });
+}
+
+// ========================================
+// WALLET404 V2.0 INITIALIZATION
+// ========================================
+
+updateGreeting();
+initializeSidebarIcons();
 initializeApp();
