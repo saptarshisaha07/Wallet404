@@ -530,10 +530,6 @@ app.use((err, req, res, next) => {
 // 14. START SERVER
 // ========================================
 
-app.listen(PORT, "127.0.0.1", () => {
-
-    console.log(
-        `Wallet404 running at http://localhost:${PORT}`
-    );
-
+app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Server running on port ${PORT}`);
 });
